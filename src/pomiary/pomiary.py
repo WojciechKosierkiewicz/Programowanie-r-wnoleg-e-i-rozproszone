@@ -79,9 +79,11 @@ Krzywa = TypedDict("Krzywa", {"nazwa": str, "punktyArr": List[Punkt]})
 
 
 def znajdz_wersje_rownolegle() -> List[str]:
+    # Po zmianie brancha w build/ może zostać program, którego źródeł już nie ma.
     return sorted(
         plik.name for plik in FOLDER_PROGRAMOW.iterdir()
         if plik.is_file() and os.access(plik, os.X_OK) and plik.name != WERSJA_SEKWENCYJNA
+        and (FOLDER_SRC / plik.name).is_dir()
     )
 
 

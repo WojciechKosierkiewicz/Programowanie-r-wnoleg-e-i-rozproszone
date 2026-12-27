@@ -17,6 +17,13 @@ make
 
 Argumenty to po kolei: funkcja (`1` kwadratowa, `4` Rosenbrocka), wymiar `n` i opcjonalnie liczba procesorów `p`. Wynik wychodzi jako JSON.
 
+`make` buduje wersje dostępne na bieżącym branchu. W obu wariantach główny wątek lub proces też liczy, więc przy `p = 4` tworzymy trzech dodatkowych uczestników.
+
+| Branch | Przykład z katalogu `src` |
+|---|---|
+| `zadanie-1-watki` | `./build/watki 4 1000 4` |
+| `zadanie-1-procesy` | `./build/procesy 4 1000 4` |
+
 | Polecenie | Co robi |
 |---|---|
 | `make` | kompiluje wszystkie wersje do `src/build/` |
@@ -30,6 +37,7 @@ Argumenty to po kolei: funkcja (`1` kwadratowa, `4` Rosenbrocka), wymiar `n` i o
 src/
 ├── Makefile
 ├── sekwencyjny/sekwencyjny.c    wzór: pętla algorytmu na 1 procesorze
+├── rownolegle/obliczenia.c      podział pracy i pętla obu wersji równoległych
 ├── wspolne/                     używają tego wszystkie wersje
 │   ├── typy.h                   wszystkie wspólne struktury i enumy
 │   ├── ustawienia.h             stałe algorytmu
@@ -82,7 +90,12 @@ Zakres moj_kawalek = wydziel_kawalek(caly_zakres(zadanie.wymiar), numer_watku, z
 - **Operacje atomowe na wspólnym gradiencie.** Mało kodu, ale każde dodawanie robi się wolniejsze.
 - **Każdy wątek liczy tylko składniki ze swojego kawałka współrzędnych.** Nie trzeba sumować, ale najpierw trzeba podzielić wylosowane składniki między wątki. W funkcji kwadratowej składnik dotyka trzech sąsiednich współrzędnych, więc zostaje kłopot na granicach kawałków. Tego jeszcze nie sprawdzaliśmy, ale wygląda najbardziej obiecująco.
 
-**Wątki muszą na siebie czekać** w dwóch miejscach: zanim ktoś użyje gotowego gradientu i zanim zapadnie decyzja, czy liczyć dalej.
+### Jak działa podział w etapie I
+
+1. Każdy losuje swój fragment minibatcha i zeruje własny zakres liczników. Pierwsza bariera chroni liczniki przed zbyt wczesnym dodawaniem.
+2. Atomowo zliczamy wystąpienia każdego składnika, również powtórzenia. Druga bariera kończy zliczanie.
+3. Każdy aktualizuje tylko swoje współrzędne. Dla Rosenbrocka dzielimy całe pary. Dla funkcji kwadratowej współrzędna `i` zależy od liczności składników `i`, `i-1` i `i-2` (indeksy od zera). Na granicy wystarczy odczytać dwa sąsiednie liczniki.
+4. Po trzeciej barierze wszyscy sumują częściowe kwadraty normy w tej samej kolejności i sprawdzają to samo kryterium Cauchy'ego.
 
 ## Jak dodać swoją wersję
 
@@ -106,7 +119,7 @@ Przykład dla wątków:
    make && ./build/sekwencyjny 4 1000 && ./build/watki 4 1000 4
    ```
 
-Skrypt pomiarowy sam znajdzie nową wersję w `build/`.
+Skrypt pomiarowy wybiera z `build/` programy, które mają w `src/` katalog o tej samej nazwie. Dzięki temu po zmianie brancha pomija binarki z drugiego wariantu.
 
 ### Pułapki
 
@@ -156,7 +169,7 @@ Poprawność wyniku pokazują **norma gradientu** (nasze residuum, w minimum ró
 - [x] wersja sekwencyjna z kryterium Cauchy'ego
 - [x] sprawdzanie poprawności wyniku
 - [x] skrypt do pomiarów, tabel i wykresów
-- [ ] dwie wersje równoległe, np. wątki i procesy
+- [ ] połączenie wersji wątkowej i procesowej do wspólnych pomiarów
 - [ ] pełne pomiary na jednym komputerze
 - [ ] sprawozdanie (dla inspiracji: `proponowane/proponowane.html`, liczby są tam zmyślone) i ZIP z kodem na LeONie
 
