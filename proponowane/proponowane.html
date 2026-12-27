@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Przykładowe sprawozdanie (dane zmyślone)</title>
+<style>
+  body { margin: 0; background: #fff; color: #191919; font: 17px/1.6 Charter, Cambria, "Times New Roman", serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1, h2, h3, figcaption, table, aside, .baner, .autorzy { font-family: Helvetica, Arial, sans-serif; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 32px 0 8px; text-wrap: balance; }
+  h2 { font-size: 22px; margin: 48px 0 8px; }
+  h3 { font-size: 17px; margin: 28px 0 4px; }
+  .baner { background: #fff3cd; border: 2px solid #b07a00; border-radius: 6px; padding: 14px 18px; font-size: 15px; line-height: 1.5; }
+  .autorzy { color: #555; font-size: 15px; line-height: 1.5; }
+  aside { background: #eef4fc; border-radius: 6px; padding: 10px 14px; margin: 18px 0; font-size: 14px; line-height: 1.5; }
+  figure { margin: 24px 0; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 14px; line-height: 1.45; color: #444; margin: 6px 0 8px; }
+  .zmyslone { color: #8a5a00; font-weight: bold; white-space: nowrap; }
+  .przewijana { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #ddd; white-space: nowrap; }
+  th { border-bottom: 2px solid #888; }
+  .grupy th { text-align: center; border-bottom: 1px solid #ccc; }
+  .grupy th:empty { border-bottom: 0; }
+  .l { text-align: left; }
+  math { font-family: "STIX Two Math", "Cambria Math", math; font-size: 1.1em; margin: 16px 0; }
+  code { font-size: .88em; background: #f3f3f3; padding: 1px 4px; border-radius: 3px; overflow-wrap: anywhere; }
+  @media (max-width: 480px) { math { font-size: .8em; } }
+  canvas { display: block; width: 100%; height: 460px; cursor: grab; touch-action: pan-y; }
+  canvas:active { cursor: grabbing; }
+  .sterowanie { display: flex; gap: 14px; align-items: center; font: 14px/1.4 Helvetica, Arial, sans-serif; }
+  .sterowanie button { font: inherit; font-weight: bold; min-width: 108px; padding: 9px 14px; border: 0; border-radius: 6px; background: #191919; color: #fff; cursor: pointer; }
+  .sterowanie input { flex: 1; min-width: 0; accent-color: #f47230; }
+  output { display: block; min-height: 2.8em; margin-top: 8px; font: 14px/1.4 Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  .kropka { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 5px 0 8px; }
+  .razem { white-space: nowrap; }
+  .policzone { color: #1c5fb0; font-weight: bold; }
+  @media print { .sterowanie { display: none; } }
+  @media print { figure, aside, .baner { break-inside: avoid; } h2, h3 { break-after: avoid; } body { font-size: 11pt; } }
+</style>
+</head>
+<body>
+<main>
+<div class="baner"><b>To jest przykład do inspiracji, nie prawdziwe sprawozdanie.</b> Wszystkie czasy, przyspieszenia, liczby iteracji i normy w tabelach i na wykresach przyspieszeń są zmyślone. Prawdziwe są tylko trasy kulek na wykresach 3D. Wersje na wątkach i procesach jeszcze nie istnieją. Nie wolno tego oddać ani przepisać liczb: trzeba je zastąpić wynikami z <code>make pomiary</code>, a wnioski napisać od nowa. Niebieskie podpowiedzi są dla Was i też trzeba je usunąć.</div>
+
+<h1>Równoległy stochastyczny spadek gradientu z pędem</h1>
+<p class="autorzy">PRRUZ, zadanie 1, etap I<br>Autorzy: [imię i nazwisko] (wątki), [imię i nazwisko] (procesy), [imię i nazwisko], [imię i nazwisko]<br>Data: [data]</p>
+
+<h2>1. Cel i najważniejszy wynik</h2>
+<p>Zrównolegliliśmy algorytm 8.2 z książki <i>Deep Learning</i> dwoma narzędziami: wątkami i procesami współbieżnymi. Najlepszy wynik uzyskały wątki: dla funkcji Rosenbrocka i <span class="razem">n = 240 000</span> czas spadł z 98,6 s do 28,0 s na 8 procesorach, czyli 3,52 raza.</p>
+<aside><b>Podpowiedź.</b> Najważniejszy wynik warto podać już na początku. Prowadzący od razu wie, czego szukać w dalszej części.</aside>
+
+<h2>2. Algorytm</h2>
+<p>Funkcja celu jest sumą wielu składników. W każdej iteracji:</p>
+<ol>
+<li>losujemy z rozkładu jednostajnego 25% składników (minibatch),</li>
+<li>liczymy z nich przybliżony gradient <i>g</i>, przeskalowany do całej sumy,</li>
+<li>aktualizujemy prędkość: <i>v</i> = 0,9 · <i>v</i> − 0,00002 · <i>g</i>,</li>
+<li>przesuwamy punkt: <i>x</i> = <i>x</i> + <i>v</i>.</li>
+</ol>
+<p>Kończymy, gdy norma euklidesowa różnicy kolejnych przybliżeń spadnie poniżej 10<sup>−8</sup> (kryterium Cauchy'ego). Ta różnica to dokładnie prędkość <i>v</i>.</p>
+
+<h3>Funkcje testowe</h3>
+<p>Funkcja kwadratowa (nr 1 z Dodatku) ma minimum w punkcie (0, …, 0):</p>
+<math display="block"><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><munderover><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>3</mn></mrow><mrow><mi>n</mi></mrow></munderover><mo>[</mo><mn>100</mn><mo>(</mo><msubsup><mi>x</mi><mrow><mi>i</mi></mrow><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>x</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow><mn>2</mn></msubsup><mo>)</mo><mo>+</mo><msubsup><mi>x</mi><mrow><mi>i</mi><mo>−</mo><mn>2</mn></mrow><mn>2</mn></msubsup><mo>]</mo></math>
+<figure data-wykres="kwadratowa"><canvas tabindex="0" role="img" aria-label="Powierzchnia 3D funkcji kwadratowej: koryto z minimum w punkcie (0, 0) i trasa kulki od punktu (3, 3)"></canvas><div class="sterowanie"><button type="button">Puść kulkę</button><input type="range" min="0" max="1" step="0.001" value="1" aria-label="Moment animacji"></div><output></output><figcaption><b>Rysunek 1.</b> Czym jest minimum: najniższe miejsce, do którego kulka się stacza. W kierunku x₂ zbocze jest strome i kulka spada od razu, a w kierunku x₁ prawie płaskie, więc resztę drogi pokonuje powoli. <span class="policzone">Trasa policzona naszym programem, nie zmyślona.</span></figcaption></figure>
+<p>Rozszerzona funkcja Rosenbrocka (nr 4) ma minimum w punkcie (1, …, 1), na dnie wąskiej, zakrzywionej doliny:</p>
+<math display="block"><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><munderover><mo largeop="true" movablelimits="false">∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mo>/</mo><mn>2</mn></mrow></munderover><mo>[</mo><mn>100</mn><msup><mrow><mo>(</mo><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi></mrow></msub><mo>−</mo><msubsup><mi>x</mi><mrow><mn>2</mn><mi>i</mi><mo>−</mo><mn>1</mn></mrow><mn>2</mn></msubsup><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><msub><mi>x</mi><mrow><mn>2</mn><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>]</mo></math>
+<figure data-wykres="rosenbrocka"><canvas tabindex="0" role="img" aria-label="Powierzchnia 3D funkcji Rosenbrocka: zakrzywiona dolina z minimum w punkcie (1, 1) i trasy dwóch kulek od punktu (-1,2, 1)"></canvas><div class="sterowanie"><button type="button">Puść kulkę</button><input type="range" min="0" max="1" step="0.001" value="1" aria-label="Moment animacji"></div><output></output><figcaption><b>Rysunek 2.</b> Po co jest pęd. Obie kulki szybko wpadają do doliny, ale potem dno jest prawie płaskie. Ta z pędem dojeżdża do minimum, ta bez pędu po tej samej liczbie iteracji jest dopiero w okolicy (0,84, 0,71). <span class="policzone">Trasa policzona naszym programem, nie zmyślona.</span></figcaption></figure>
+<p>Na obu rysunkach <span class="razem">n = 1000</span>, a widać tylko dwie pierwsze współrzędne, bo tysiąca wymiarów nie da się narysować. Wysokość to log<sub>10</sub>(1 + f), inaczej strome ściany zasłoniłyby całą resztę. Wykres można obracać myszką lub palcem.</p>
+
+<h2>3. Sposób zrównoleglenia</h2>
+<p>Iteracji nie da się wykonywać równolegle, bo każda zaczyna od wyniku poprzedniej. Dzielimy więc pracę wewnątrz iteracji:</p>
+<ul>
+<li>losowanie dzielimy według pozycji w minibatchu,</li>
+<li>gradient, prędkość i punkt dzielimy według współrzędnych.</li>
+</ul>
+<p>Najtrudniejszy jest gradient, bo dwa różne składniki mogą zmieniać tę samą współrzędną. Dlatego każdy wątek liczy tylko składniki ze swojego kawałka współrzędnych. Przed aktualizacją prędkości wszystkie wątki czekają na siebie na barierze.</p>
+<p>Wersja na procesach działa tak samo, ale wektory leżą w pamięci współdzielonej utworzonej przez <code>mmap</code>. Obie wersje powstały z tego samego kodu sekwencyjnego i losują identyczne minibatche.</p>
+<aside><b>Podpowiedź.</b> Opiszcie, co naprawdę zrobiliście, także pomysły, które nie zadziałały. Na przykład osobny gradient dla każdego wątku jest prosty, ale sumowanie może zjeść cały zysk.</aside>
+
+<h2>4. Jak mierzyliśmy</h2>
+<ul>
+<li>Komputer: [model, procesor, pamięć], tutaj zmyślony laptop z 4 szybkimi i 4 oszczędnymi rdzeniami.</li>
+<li>System i kompilator: [wersje], opcje <code>-O2 -flto</code>.</li>
+<li>Każdy pomiar powtórzyliśmy 3 razy, w tabelach jest mediana.</li>
+<li>Mierzymy same iteracje, bez przygotowania danych i sprawdzania wyniku.</li>
+<li>Największe zadania dobraliśmy tak, żeby wersja sekwencyjna działała poniżej 2 minut.</li>
+</ul>
+<p>Przyspieszenie liczymy według definicji z wykładu: S(n,p) = T(n,1) / T(n,p), gdzie T(n,1) to czas wersji sekwencyjnej. Wydajność to S(n,p) / p · 100%.</p>
+
+<h2>5. Poprawność wyników</h2>
+<figure><figcaption><b>Tabela 1.</b> Wersja sekwencyjna: czas i poprawność wyniku. <span class="zmyslone">Dane zmyślone.</span></figcaption><div class="przewijana"><table><thead><tr><th class="l">Funkcja</th><th>n</th><th>T(n,1) [s]</th><th>Iteracje</th><th>Norma gradientu</th><th>Odległość od minimum</th></tr></thead><tbody><tr><td class="l">Funkcja kwadratowa</td><td>225 000</td><td>17,6</td><td>24 310</td><td>3,0e-04</td><td>1,5e-04</td></tr><tr><td class="l">Funkcja kwadratowa</td><td>450 000</td><td>39,8</td><td>24 655</td><td>3,0e-04</td><td>1,7e-04</td></tr><tr><td class="l">Funkcja kwadratowa</td><td>900 000</td><td>97,3</td><td>24 980</td><td>3,0e-04</td><td>1,7e-04</td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>60 000</td><td>22,4</td><td>177 420</td><td>4,2e-05</td><td>1,1e-04</td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>120 000</td><td>47,1</td><td>181 950</td><td>4,7e-05</td><td>1,0e-04</td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>240 000</td><td>98,6</td><td>185 870</td><td>4,1e-05</td><td>1,0e-04</td></tr></tbody></table></div></figure>
+<p>Residuum w naszym zadaniu to norma gradientu całej funkcji, która w minimum jest równa zero. We wszystkich przypadkach jest mniejsza niż 0,001. Wersje równoległe wykonały tyle samo iteracji co sekwencyjna, więc porównujemy czas dokładnie tej samej pracy.</p>
+<aside><b>Podpowiedź.</b> To odpowiedź na zasadę nr 8. Bez niej nie wiadomo, czy szybszy program liczy to samo.</aside>
+
+<h2>6. Wyniki</h2>
+<h3>Wątki</h3>
+<figure><figcaption><b>Tabela 2.</b> Wersja na wątkach: czasy i przyspieszenia. <span class="zmyslone">Dane zmyślone.</span></figcaption><div class="przewijana"><table><thead><tr class="grupy"><th></th><th></th><th colspan="4">Czas T(n,p) [s]</th><th colspan="4">Przyspieszenie S(n,p)</th></tr><tr><th class="l">Funkcja</th><th>n</th><th>p = 1</th><th>p = 2</th><th>p = 4</th><th>p = 8</th><th>p = 1</th><th>p = 2</th><th>p = 4</th><th>p = 8</th></tr></thead><tbody><tr><td class="l">Funkcja kwadratowa</td><td>225 000</td><td>17,7</td><td>11,4</td><td>8,3</td><td>7,8</td><td><b>0,99</b></td><td><b>1,55</b></td><td><b>2,11</b></td><td><b>2,25</b></td></tr><tr><td class="l">Funkcja kwadratowa</td><td>450 000</td><td>39,9</td><td>24,1</td><td>16,5</td><td>15,1</td><td><b>1,00</b></td><td><b>1,65</b></td><td><b>2,42</b></td><td><b>2,64</b></td></tr><tr><td class="l">Funkcja kwadratowa</td><td>900 000</td><td>97,6</td><td>56,6</td><td>36,8</td><td>32,9</td><td><b>1,00</b></td><td><b>1,72</b></td><td><b>2,64</b></td><td><b>2,95</b></td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>60 000</td><td>22,5</td><td>13,7</td><td>9,5</td><td>8,7</td><td><b>1,00</b></td><td><b>1,63</b></td><td><b>2,37</b></td><td><b>2,58</b></td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>120 000</td><td>47,2</td><td>27,0</td><td>17,2</td><td>15,3</td><td><b>1,00</b></td><td><b>1,74</b></td><td><b>2,73</b></td><td><b>3,08</b></td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>240 000</td><td>98,8</td><td>54,3</td><td>32,3</td><td>28,0</td><td><b>1,00</b></td><td><b>1,82</b></td><td><b>3,05</b></td><td><b>3,52</b></td></tr></tbody></table></div></figure>
+<figure><svg role="img" aria-label="Funkcja kwadratowa, wątki (dane zmyślone)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" width="720" height="460" font-family="Helvetica, Arial, sans-serif">
+<rect width="720" height="460" fill="#ffffff"/>
+<text x="16.0" y="28.0" text-anchor="start" fill="#191919" font-size="17" font-weight="bold">Funkcja kwadratowa, wątki (dane zmyślone)</text>
+<text x="16.0" y="82.0" text-anchor="start" fill="#666666" font-size="13" >S(n,p) = T(n,1) / T(n,p)</text>
+<text x="375.0" y="448.0" text-anchor="middle" fill="#666666" font-size="13" >liczba procesorów p</text>
+<line x1="70" x2="680" y1="404.0" y2="404.0" stroke="#c2c2c2"/>
+<text x="60.0" y="408.0" text-anchor="end" fill="#666666" font-size="13" >0</text>
+<line x1="70" x2="680" y1="327.0" y2="327.0" stroke="#e7e7e7"/>
+<text x="60.0" y="331.0" text-anchor="end" fill="#666666" font-size="13" >2</text>
+<line x1="70" x2="680" y1="250.0" y2="250.0" stroke="#e7e7e7"/>
+<text x="60.0" y="254.0" text-anchor="end" fill="#666666" font-size="13" >4</text>
+<line x1="70" x2="680" y1="173.0" y2="173.0" stroke="#e7e7e7"/>
+<text x="60.0" y="177.0" text-anchor="end" fill="#666666" font-size="13" >6</text>
+<line x1="70" x2="680" y1="96.0" y2="96.0" stroke="#e7e7e7"/>
+<text x="60.0" y="100.0" text-anchor="end" fill="#666666" font-size="13" >8</text>
+<text x="70.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >1</text>
+<text x="157.1" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >2</text>
+<text x="331.4" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >4</text>
+<text x="680.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >8</text>
+<polyline points="70.0,365.5 157.1,327.0 331.4,250.0 680.0,96.0" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline points="70.0,365.8 157.1,344.4 331.4,322.6 680.0,317.2" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,365.6 157.1,340.4 331.4,310.9 680.0,302.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,365.6 157.1,337.8 331.4,302.3 680.0,290.3" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70.0" cy="365.8" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="157.1" cy="344.4" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="331.4" cy="322.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="680.0" cy="317.2" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<rect x="64.5" y="360.1" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="151.6" y="334.9" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="325.9" y="305.4" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="674.5" y="297.0" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M70.0 358.6 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M157.1 330.8 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M331.4 295.3 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M680.0 283.3 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="22.0" cy="50.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="34.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 225 000</text>
+<rect x="139.0" y="44.5" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="156.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 450 000</text>
+<path d="M267.0 43.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="279.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 900 000</text>
+<line x1="383.5" x2="409.5" y1="50" y2="50" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="415.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >ideał: S = p</text>
+</svg><figcaption><b>Rysunek 3.</b> Przyspieszenie, wątki, funkcja kwadratowa. <span class="zmyslone">Dane zmyślone.</span></figcaption></figure>
+<figure><svg role="img" aria-label="Funkcja Rosenbrocka, wątki (dane zmyślone)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" width="720" height="460" font-family="Helvetica, Arial, sans-serif">
+<rect width="720" height="460" fill="#ffffff"/>
+<text x="16.0" y="28.0" text-anchor="start" fill="#191919" font-size="17" font-weight="bold">Funkcja Rosenbrocka, wątki (dane zmyślone)</text>
+<text x="16.0" y="82.0" text-anchor="start" fill="#666666" font-size="13" >S(n,p) = T(n,1) / T(n,p)</text>
+<text x="375.0" y="448.0" text-anchor="middle" fill="#666666" font-size="13" >liczba procesorów p</text>
+<line x1="70" x2="680" y1="404.0" y2="404.0" stroke="#c2c2c2"/>
+<text x="60.0" y="408.0" text-anchor="end" fill="#666666" font-size="13" >0</text>
+<line x1="70" x2="680" y1="327.0" y2="327.0" stroke="#e7e7e7"/>
+<text x="60.0" y="331.0" text-anchor="end" fill="#666666" font-size="13" >2</text>
+<line x1="70" x2="680" y1="250.0" y2="250.0" stroke="#e7e7e7"/>
+<text x="60.0" y="254.0" text-anchor="end" fill="#666666" font-size="13" >4</text>
+<line x1="70" x2="680" y1="173.0" y2="173.0" stroke="#e7e7e7"/>
+<text x="60.0" y="177.0" text-anchor="end" fill="#666666" font-size="13" >6</text>
+<line x1="70" x2="680" y1="96.0" y2="96.0" stroke="#e7e7e7"/>
+<text x="60.0" y="100.0" text-anchor="end" fill="#666666" font-size="13" >8</text>
+<text x="70.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >1</text>
+<text x="157.1" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >2</text>
+<text x="331.4" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >4</text>
+<text x="680.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >8</text>
+<polyline points="70.0,365.5 157.1,327.0 331.4,250.0 680.0,96.0" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline points="70.0,365.6 157.1,341.1 331.4,312.8 680.0,304.6" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,365.6 157.1,336.9 331.4,298.9 680.0,285.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,365.6 157.1,334.0 331.4,286.6 680.0,268.5" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70.0" cy="365.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="157.1" cy="341.1" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="331.4" cy="312.8" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="680.0" cy="304.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<rect x="64.5" y="360.1" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="151.6" y="331.4" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="325.9" y="293.4" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="674.5" y="280.0" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M70.0 358.6 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M157.1 327.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M331.4 279.6 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M680.0 261.5 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="22.0" cy="50.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="34.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 60 000</text>
+<rect x="131.5" y="44.5" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="149.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 120 000</text>
+<path d="M259.5 43.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="271.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 240 000</text>
+<line x1="376.0" x2="402.0" y1="50" y2="50" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="408.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >ideał: S = p</text>
+</svg><figcaption><b>Rysunek 4.</b> Przyspieszenie, wątki, funkcja Rosenbrocka. <span class="zmyslone">Dane zmyślone.</span></figcaption></figure>
+<h3>Procesy</h3>
+<figure><figcaption><b>Tabela 3.</b> Wersja na procesach: czasy i przyspieszenia. <span class="zmyslone">Dane zmyślone.</span></figcaption><div class="przewijana"><table><thead><tr class="grupy"><th></th><th></th><th colspan="4">Czas T(n,p) [s]</th><th colspan="4">Przyspieszenie S(n,p)</th></tr><tr><th class="l">Funkcja</th><th>n</th><th>p = 1</th><th>p = 2</th><th>p = 4</th><th>p = 8</th><th>p = 1</th><th>p = 2</th><th>p = 4</th><th>p = 8</th></tr></thead><tbody><tr><td class="l">Funkcja kwadratowa</td><td>225 000</td><td>17,7</td><td>11,7</td><td>8,8</td><td>8,6</td><td><b>0,99</b></td><td><b>1,51</b></td><td><b>1,99</b></td><td><b>2,05</b></td></tr><tr><td class="l">Funkcja kwadratowa</td><td>450 000</td><td>40,2</td><td>24,7</td><td>17,5</td><td>16,8</td><td><b>0,99</b></td><td><b>1,61</b></td><td><b>2,27</b></td><td><b>2,37</b></td></tr><tr><td class="l">Funkcja kwadratowa</td><td>900 000</td><td>98,5</td><td>58,0</td><td>39,3</td><td>37,1</td><td><b>0,99</b></td><td><b>1,68</b></td><td><b>2,48</b></td><td><b>2,62</b></td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>60 000</td><td>22,7</td><td>14,0</td><td>10,1</td><td>9,6</td><td><b>0,99</b></td><td><b>1,60</b></td><td><b>2,22</b></td><td><b>2,32</b></td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>120 000</td><td>47,7</td><td>27,7</td><td>18,4</td><td>17,4</td><td><b>0,99</b></td><td><b>1,70</b></td><td><b>2,56</b></td><td><b>2,71</b></td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>240 000</td><td>99,5</td><td>55,3</td><td>35,0</td><td>32,5</td><td><b>0,99</b></td><td><b>1,78</b></td><td><b>2,81</b></td><td><b>3,03</b></td></tr></tbody></table></div></figure>
+<figure><svg role="img" aria-label="Funkcja kwadratowa, procesy (dane zmyślone)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" width="720" height="460" font-family="Helvetica, Arial, sans-serif">
+<rect width="720" height="460" fill="#ffffff"/>
+<text x="16.0" y="28.0" text-anchor="start" fill="#191919" font-size="17" font-weight="bold">Funkcja kwadratowa, procesy (dane zmyślone)</text>
+<text x="16.0" y="82.0" text-anchor="start" fill="#666666" font-size="13" >S(n,p) = T(n,1) / T(n,p)</text>
+<text x="375.0" y="448.0" text-anchor="middle" fill="#666666" font-size="13" >liczba procesorów p</text>
+<line x1="70" x2="680" y1="404.0" y2="404.0" stroke="#c2c2c2"/>
+<text x="60.0" y="408.0" text-anchor="end" fill="#666666" font-size="13" >0</text>
+<line x1="70" x2="680" y1="327.0" y2="327.0" stroke="#e7e7e7"/>
+<text x="60.0" y="331.0" text-anchor="end" fill="#666666" font-size="13" >2</text>
+<line x1="70" x2="680" y1="250.0" y2="250.0" stroke="#e7e7e7"/>
+<text x="60.0" y="254.0" text-anchor="end" fill="#666666" font-size="13" >4</text>
+<line x1="70" x2="680" y1="173.0" y2="173.0" stroke="#e7e7e7"/>
+<text x="60.0" y="177.0" text-anchor="end" fill="#666666" font-size="13" >6</text>
+<line x1="70" x2="680" y1="96.0" y2="96.0" stroke="#e7e7e7"/>
+<text x="60.0" y="100.0" text-anchor="end" fill="#666666" font-size="13" >8</text>
+<text x="70.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >1</text>
+<text x="157.1" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >2</text>
+<text x="331.4" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >4</text>
+<text x="680.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >8</text>
+<polyline points="70.0,365.5 157.1,327.0 331.4,250.0 680.0,96.0" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline points="70.0,365.8 157.1,345.9 331.4,327.4 680.0,325.1" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,365.9 157.1,342.1 331.4,316.7 680.0,312.8" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,366.0 157.1,339.4 331.4,308.6 680.0,303.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70.0" cy="365.8" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="157.1" cy="345.9" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="331.4" cy="327.4" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="680.0" cy="325.1" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<rect x="64.5" y="360.4" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="151.6" y="336.6" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="325.9" y="311.2" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="674.5" y="307.3" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M70.0 359.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M157.1 332.4 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M331.4 301.6 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M680.0 296.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="22.0" cy="50.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="34.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 225 000</text>
+<rect x="139.0" y="44.5" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="156.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 450 000</text>
+<path d="M267.0 43.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="279.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 900 000</text>
+<line x1="383.5" x2="409.5" y1="50" y2="50" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="415.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >ideał: S = p</text>
+</svg><figcaption><b>Rysunek 5.</b> Przyspieszenie, procesy, funkcja kwadratowa. <span class="zmyslone">Dane zmyślone.</span></figcaption></figure>
+<figure><svg role="img" aria-label="Funkcja Rosenbrocka, procesy (dane zmyślone)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" width="720" height="460" font-family="Helvetica, Arial, sans-serif">
+<rect width="720" height="460" fill="#ffffff"/>
+<text x="16.0" y="28.0" text-anchor="start" fill="#191919" font-size="17" font-weight="bold">Funkcja Rosenbrocka, procesy (dane zmyślone)</text>
+<text x="16.0" y="82.0" text-anchor="start" fill="#666666" font-size="13" >S(n,p) = T(n,1) / T(n,p)</text>
+<text x="375.0" y="448.0" text-anchor="middle" fill="#666666" font-size="13" >liczba procesorów p</text>
+<line x1="70" x2="680" y1="404.0" y2="404.0" stroke="#c2c2c2"/>
+<text x="60.0" y="408.0" text-anchor="end" fill="#666666" font-size="13" >0</text>
+<line x1="70" x2="680" y1="327.0" y2="327.0" stroke="#e7e7e7"/>
+<text x="60.0" y="331.0" text-anchor="end" fill="#666666" font-size="13" >2</text>
+<line x1="70" x2="680" y1="250.0" y2="250.0" stroke="#e7e7e7"/>
+<text x="60.0" y="254.0" text-anchor="end" fill="#666666" font-size="13" >4</text>
+<line x1="70" x2="680" y1="173.0" y2="173.0" stroke="#e7e7e7"/>
+<text x="60.0" y="177.0" text-anchor="end" fill="#666666" font-size="13" >6</text>
+<line x1="70" x2="680" y1="96.0" y2="96.0" stroke="#e7e7e7"/>
+<text x="60.0" y="100.0" text-anchor="end" fill="#666666" font-size="13" >8</text>
+<text x="70.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >1</text>
+<text x="157.1" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >2</text>
+<text x="331.4" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >4</text>
+<text x="680.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >8</text>
+<polyline points="70.0,365.5 157.1,327.0 331.4,250.0 680.0,96.0" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline points="70.0,366.0 157.1,342.4 331.4,318.4 680.0,314.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,366.0 157.1,338.5 331.4,305.4 680.0,299.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,365.9 157.1,335.4 331.4,295.7 680.0,287.2" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70.0" cy="366.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="157.1" cy="342.4" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="331.4" cy="318.4" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="680.0" cy="314.5" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<rect x="64.5" y="360.5" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="151.6" y="333.0" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="325.9" y="299.9" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="674.5" y="294.0" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M70.0 358.9 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M157.1 328.4 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M331.4 288.7 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M680.0 280.2 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="22.0" cy="50.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="34.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 60 000</text>
+<rect x="131.5" y="44.5" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="149.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 120 000</text>
+<path d="M259.5 43.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="271.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 240 000</text>
+<line x1="376.0" x2="402.0" y1="50" y2="50" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="408.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >ideał: S = p</text>
+</svg><figcaption><b>Rysunek 6.</b> Przyspieszenie, procesy, funkcja Rosenbrocka. <span class="zmyslone">Dane zmyślone.</span></figcaption></figure>
+<h3>Porównanie</h3>
+<figure><svg role="img" aria-label="Wątki i procesy, Rosenbrock, n = 240 000 (dane zmyślone)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" width="720" height="460" font-family="Helvetica, Arial, sans-serif">
+<rect width="720" height="460" fill="#ffffff"/>
+<text x="16.0" y="28.0" text-anchor="start" fill="#191919" font-size="17" font-weight="bold">Wątki i procesy, Rosenbrock, n = 240 000 (dane zmyślone)</text>
+<text x="16.0" y="82.0" text-anchor="start" fill="#666666" font-size="13" >S(n,p) = T(n,1) / T(n,p)</text>
+<text x="375.0" y="448.0" text-anchor="middle" fill="#666666" font-size="13" >liczba procesorów p</text>
+<line x1="70" x2="680" y1="404.0" y2="404.0" stroke="#c2c2c2"/>
+<text x="60.0" y="408.0" text-anchor="end" fill="#666666" font-size="13" >0</text>
+<line x1="70" x2="680" y1="327.0" y2="327.0" stroke="#e7e7e7"/>
+<text x="60.0" y="331.0" text-anchor="end" fill="#666666" font-size="13" >2</text>
+<line x1="70" x2="680" y1="250.0" y2="250.0" stroke="#e7e7e7"/>
+<text x="60.0" y="254.0" text-anchor="end" fill="#666666" font-size="13" >4</text>
+<line x1="70" x2="680" y1="173.0" y2="173.0" stroke="#e7e7e7"/>
+<text x="60.0" y="177.0" text-anchor="end" fill="#666666" font-size="13" >6</text>
+<line x1="70" x2="680" y1="96.0" y2="96.0" stroke="#e7e7e7"/>
+<text x="60.0" y="100.0" text-anchor="end" fill="#666666" font-size="13" >8</text>
+<text x="70.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >1</text>
+<text x="157.1" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >2</text>
+<text x="331.4" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >4</text>
+<text x="680.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >8</text>
+<polyline points="70.0,365.5 157.1,327.0 331.4,250.0 680.0,96.0" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline points="70.0,365.6 157.1,334.0 331.4,286.6 680.0,268.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,365.9 157.1,335.4 331.4,295.7 680.0,287.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70.0" cy="365.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="157.1" cy="334.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="331.4" cy="286.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="680.0" cy="268.5" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<rect x="64.5" y="360.4" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="151.6" y="329.9" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="325.9" y="290.2" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="674.5" y="281.7" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="22.0" cy="50.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="34.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >wątki</text>
+<rect x="94.0" y="44.5" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="111.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >procesy</text>
+<line x1="186.0" x2="212.0" y1="50" y2="50" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="218.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >ideał: S = p</text>
+</svg><figcaption><b>Rysunek 7.</b> Porównanie obu narzędzi dla największego zadania. <span class="zmyslone">Dane zmyślone.</span></figcaption></figure>
+<figure><svg role="img" aria-label="Wydajność, Rosenbrock, wątki (dane zmyślone)" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 460" width="720" height="460" font-family="Helvetica, Arial, sans-serif">
+<rect width="720" height="460" fill="#ffffff"/>
+<text x="16.0" y="28.0" text-anchor="start" fill="#191919" font-size="17" font-weight="bold">Wydajność, Rosenbrock, wątki (dane zmyślone)</text>
+<text x="16.0" y="82.0" text-anchor="start" fill="#666666" font-size="13" >S(n,p) / p · 100%</text>
+<text x="375.0" y="448.0" text-anchor="middle" fill="#666666" font-size="13" >liczba procesorów p</text>
+<line x1="70" x2="680" y1="404.0" y2="404.0" stroke="#c2c2c2"/>
+<text x="60.0" y="408.0" text-anchor="end" fill="#666666" font-size="13" >0</text>
+<line x1="70" x2="680" y1="342.4" y2="342.4" stroke="#e7e7e7"/>
+<text x="60.0" y="346.4" text-anchor="end" fill="#666666" font-size="13" >20</text>
+<line x1="70" x2="680" y1="280.8" y2="280.8" stroke="#e7e7e7"/>
+<text x="60.0" y="284.8" text-anchor="end" fill="#666666" font-size="13" >40</text>
+<line x1="70" x2="680" y1="219.2" y2="219.2" stroke="#e7e7e7"/>
+<text x="60.0" y="223.2" text-anchor="end" fill="#666666" font-size="13" >60</text>
+<line x1="70" x2="680" y1="157.6" y2="157.6" stroke="#e7e7e7"/>
+<text x="60.0" y="161.6" text-anchor="end" fill="#666666" font-size="13" >80</text>
+<line x1="70" x2="680" y1="96.0" y2="96.0" stroke="#e7e7e7"/>
+<text x="60.0" y="100.0" text-anchor="end" fill="#666666" font-size="13" >100</text>
+<text x="70.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >1</text>
+<text x="157.1" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >2</text>
+<text x="331.4" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >4</text>
+<text x="680.0" y="424.0" text-anchor="middle" fill="#666666" font-size="13" >8</text>
+<polyline points="70.0,96.0 157.1,96.0 331.4,96.0 680.0,96.0" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline points="70.0,96.9 157.1,152.6 331.4,221.5 680.0,304.6" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,96.5 157.1,135.7 331.4,193.7 680.0,285.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="70.0,96.7 157.1,124.2 331.4,169.2 680.0,268.5" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="70.0" cy="96.9" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="157.1" cy="152.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="331.4" cy="221.5" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="680.0" cy="304.6" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<rect x="64.5" y="91.0" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="151.6" y="130.2" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="325.9" y="188.2" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<rect x="674.5" y="280.0" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<path d="M70.0 89.7 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M157.1 117.2 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M331.4 162.2 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<path d="M680.0 261.5 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="22.0" cy="50.0" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="34.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 60 000</text>
+<rect x="131.5" y="44.5" width="11" height="11" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="149.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 120 000</text>
+<path d="M259.5 43.0 l7 12 h-14 z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="271.5" y="54.5" text-anchor="start" fill="#666666" font-size="13" >n = 240 000</text>
+<line x1="376.0" x2="402.0" y1="50" y2="50" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="408.0" y="54.5" text-anchor="start" fill="#666666" font-size="13" >ideał: 100%</text>
+</svg><figcaption><b>Rysunek 8.</b> Jaka część mocy procesorów się nie marnuje. <span class="zmyslone">Dane zmyślone.</span></figcaption></figure>
+
+<h2>7. Co z tego wynika</h2>
+<p><b>Większe zadania przyspieszają lepiej.</b> Dla funkcji Rosenbrocka na 4 wątkach przyspieszenie rośnie z 2,37 przy <span class="razem">n = 60 000</span> do 3,05 przy <span class="razem">n = 240 000</span>. Czekanie na barierach kosztuje podobnie niezależnie od n, więc przy dużym zadaniu stanowi mniejszą część czasu.</p>
+<p><b>Udział części sekwencyjnej maleje z n.</b> To zgadza się z wykładem: im większe zadanie, tym mniejsze β, a więc wyższa granica przyspieszenia z prawa Amdahla.</p>
+<figure><figcaption><b>Tabela 4.</b> Udział części sekwencyjnej wyliczony z prawa Amdahla, wątki, p = 4. <span class="zmyslone">Dane zmyślone.</span></figcaption><div class="przewijana"><table><thead><tr><th class="l">Funkcja</th><th>n</th><th>β(n,1)</th><th>Granica 1/β</th></tr></thead><tbody><tr><td class="l">Funkcja kwadratowa</td><td>225 000</td><td>0,298</td><td>3,4</td></tr><tr><td class="l">Funkcja kwadratowa</td><td>450 000</td><td>0,218</td><td>4,6</td></tr><tr><td class="l">Funkcja kwadratowa</td><td>900 000</td><td>0,171</td><td>5,8</td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>60 000</td><td>0,229</td><td>4,4</td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>120 000</td><td>0,155</td><td>6,5</td></tr><tr><td class="l">Funkcja Rosenbrocka</td><td>240 000</td><td>0,104</td><td>9,6</td></tr></tbody></table></div></figure>
+<p><b>Przejście z 4 na 8 procesorów daje niewiele.</b> Przyspieszenie rośnie tylko z 3,05 do 3,52, a wydajność spada z 76% do 44%. Cztery z ośmiu rdzeni są oszczędne i wolniejsze, a przy równym podziale pracy szybkie rdzenie muszą na nie czekać.</p>
+<p><b>Funkcja kwadratowa przyspiesza słabiej.</b> Dla największych zadań na 4 wątkach to 2,64 wobec 3,05 dla Rosenbrocka. Jej wektory są prawie 4 razy dłuższe, a obliczenia na jeden element prostsze, więc podejrzewamy, że ogranicza nas pamięć, a nie procesor.</p>
+<p><b>Wątki są trochę szybsze od procesów.</b> Na 8 procesorach to 3,52 wobec 3,03. Różnicę może tłumaczyć droższa synchronizacja między procesami.</p>
+<aside><b>Podpowiedź.</b> Dobry wniosek to liczba plus wyjaśnienie. Jeśli wyjaśnienia nie sprawdziliście, napiszcie „podejrzewamy”, a nie „ponieważ”.</aside>
+
+<h2>8. Podsumowanie</h2>
+<p>Zrównoleglenie wewnątrz iteracji opłaca się dla dużych zadań i do 4 procesorów. Dalej ogranicza nas synchronizacja, pamięć i różna szybkość rdzeni. W etapie II sprawdzimy [narzędzie] i [narzędzie].</p>
+
+<h2>Załącznik: jak powtórzyć pomiary</h2>
+<p><code>cd src</code>, a potem <code>make pomiary</code>. Tabele i wykresy pojawią się w <code>src/pomiary/wyniki/</code>.</p>
+<aside><b>Podpowiedź.</b> Przed oddaniem: jeden plik ZIP ze sprawozdaniem i kodem na LeONa, przyspieszenia w tabeli i na wykresach, osobna krzywa dla każdego n, termin 6 stycznia 2027.</aside>
+</main>
+<script>
+const TRASY = {"kwadratowa":[[0,3.0,3.0],[1,3.0,3.0],[2,3.0,3.0],[3,3.0,3.0],[4,2.99952,2.95162],[5,2.99909,2.90807],[6,2.9987,2.86888],[7,2.99835,2.83315],[8,2.99804,2.801],[9,2.99728,2.72733],[10,2.99659,2.66103],[11,2.99597,2.60136],[12,2.99542,2.54766],[13,2.99492,2.49932],[14,2.99447,2.45582],[15,2.99407,2.41667],[16,2.99322,2.34246],[17,2.99199,2.23827],[18,2.99087,2.1445],[19,2.98987,2.0601],[20,2.98897,1.98414],[21,2.98816,1.91578],[22,2.98743,1.85425],[23,2.9863,1.76927],[25,2.98388,1.59665],[26,2.98263,1.50988],[28,2.97957,1.31568],[29,2.97827,1.23289],[31,2.97557,1.07282],[32,2.9742,0.99582],[34,2.97046,0.8194],[35,2.96818,0.72421],[37,2.96379,0.55103],[39,2.95981,0.40142],[40,2.95764,0.33116],[42,2.95393,0.21102],[44,2.95045,0.11115],[46,2.94674,0.02688],[48,2.94331,-0.04237],[50,2.94006,-0.09729],[53,2.93481,-0.15558],[55,2.9305,-0.17686],[57,2.92659,-0.19168],[60,2.92161,-0.20556],[63,2.91545,-0.19798],[65,2.91174,-0.19014],[68,2.90699,-0.17811],[71,2.90148,-0.15658],[75,2.89638,-0.13662],[78,2.89374,-0.12623],[81,2.89136,-0.11664],[85,2.88431,-0.08894],[89,2.8763,-0.05941],[93,2.86989,-0.03751],[97,2.86332,-0.01997],[101,2.85743,-0.00736],[106,2.85071,0.00277],[111,2.84474,0.0088],[116,2.83935,0.01178],[121,2.83526,0.01312],[126,2.82433,0.01001],[132,2.81501,0.00715],[138,2.81005,0.00562],[144,2.80404,0.00417],[150,2.79957,0.00316],[157,2.79509,0.00235],[164,2.79295,0.00196],[171,2.78881,0.00157],[179,2.77531,0.00074],[187,2.76115,0.00018],[196,2.74828,-0.00012],[204,2.73291,-0.00018],[214,2.71215,-0.00013],[223,2.69844,-7e-05],[233,2.69054,-4e-05],[244,2.67902,-2e-05],[255,2.66557,-0.0],[266,2.6505,0.0],[278,2.64305,0.0],[290,2.62231,0.0],[303,2.60309,0.0],[317,2.58218,-0.0],[331,2.56389,-0.0],[346,2.54893,-0.0],[362,2.53765,-0.0],[378,2.51682,-0.0],[395,2.50188,0.0],[413,2.48611,0.0],[431,2.4673,0.0],[451,2.44094,-0.0],[471,2.42097,-0.0],[492,2.40623,-0.0],[514,2.3846,-0.0],[537,2.35772,0.0],[562,2.34104,0.0],[587,2.31388,0.0],[613,2.27887,-0.0],[641,2.24896,-0.0],[670,2.23113,-0.0],[700,2.21175,0.0],[731,2.19677,0.0],[764,2.18093,0.0],[798,2.15734,0.0],[834,2.1285,-0.0],[872,2.09121,-0.0],[911,2.04577,0.0],[952,1.99768,-0.0],[995,1.97714,-0.0],[1040,1.93383,0.0],[1086,1.90067,0.0],[1135,1.86224,-0.0],[1186,1.82687,-0.0],[1240,1.77623,0.0],[1295,1.73333,-0.0],[1354,1.68605,0.0],[1415,1.64149,-0.0],[1478,1.58691,0.0],[1545,1.55924,0.0],[1614,1.50037,-0.0],[1687,1.45405,0.0],[1763,1.40705,-0.0],[1842,1.37963,-0.0],[1925,1.34447,0.0],[2011,1.29607,-0.0],[2102,1.26087,0.0],[2197,1.22179,0.0],[2295,1.14974,0.0],[2399,1.10382,-0.0],[2507,1.05322,-0.0],[2619,1.0038,0.0],[2737,0.94631,0.0],[2860,0.90721,-0.0],[2989,0.86059,-0.0],[3124,0.82236,-0.0],[3264,0.77972,0.0],[3411,0.74177,0.0],[3564,0.70805,-0.0],[3725,0.68196,-0.0],[3892,0.62521,0.0],[4067,0.5895,-0.0],[4250,0.55241,-0.0],[4442,0.51515,-0.0],[4642,0.47376,0.0],[4850,0.4376,-0.0],[5069,0.40435,-0.0],[5297,0.36839,0.0],[5535,0.34142,0.0],[5784,0.31541,0.0],[6044,0.28642,0.0],[6316,0.25699,0.0],[6601,0.22838,-0.0],[6898,0.20122,0.0],[7208,0.17725,0.0],[7532,0.15268,-0.0],[7871,0.13324,0.0],[8225,0.11621,0.0],[8596,0.09966,0.0],[8982,0.08706,0.0],[9386,0.07324,0.0],[9809,0.06107,0.0],[10250,0.05199,-0.0],[10711,0.04294,-0.0],[11193,0.03628,-0.0],[11697,0.0299,-0.0],[12223,0.0239,0.0],[12774,0.01877,0.0],[13348,0.01511,-0.0],[13949,0.01178,-0.0],[14577,0.00944,-0.0],[15233,0.00723,0.0],[15918,0.00553,-0.0],[16634,0.00418,-0.0],[17383,0.00306,-0.0],[18165,0.00215,-0.0],[18982,0.00153,0.0],[19837,0.00106,-0.0],[20729,0.00074,-0.0],[21662,0.0005,-0.0],[22637,0.00033,0.0],[23655,0.00022,0.0],[24245,0.00017,-0.0]],"rosenbrocka":[[0,-1.2,1.0],[1,-1.1655,1.01408],[2,-1.13446,1.02675],[3,-1.10652,1.03816],[4,-1.08137,1.04842],[5,-1.05422,1.05959],[6,-1.02978,1.06965],[7,-1.00779,1.0787],[8,-0.988,1.08684],[9,-0.97018,1.09418],[10,-0.95858,1.09833],[11,-0.94814,1.10206],[12,-0.93875,1.10542],[13,-0.93029,1.10845],[14,-0.92268,1.11117],[15,-0.93056,1.10531],[16,-0.93765,1.10003],[17,-0.94403,1.09528],[18,-0.95563,1.08774],[19,-0.97109,1.07816],[20,-0.98889,1.06738],[21,-1.00491,1.05768],[22,-1.02055,1.04818],[23,-1.03462,1.03963],[25,-1.05868,1.02501],[26,-1.06894,1.01878],[28,-1.07551,1.0129],[29,-1.07312,1.01265],[31,-1.06903,1.01223],[32,-1.06729,1.01206],[34,-1.05975,1.01373],[35,-1.05438,1.01539],[37,-1.0452,1.01822],[39,-1.03776,1.02051],[40,-1.03459,1.02148],[42,-1.02917,1.02315],[44,-1.02212,1.02548],[46,-1.01402,1.02825],[48,-1.00745,1.0305],[50,-1.00214,1.03231],[53,-0.99825,1.03282],[55,-0.99769,1.03208],[57,-0.99723,1.03149],[60,-0.99757,1.0302],[63,-1.0007,1.02724],[65,-1.00272,1.02543],[68,-1.00593,1.02247],[71,-1.00831,1.01985],[75,-1.00975,1.01738],[78,-1.00927,1.01618],[81,-1.00811,1.0154],[85,-1.00528,1.01485],[89,-1.00343,1.01448],[93,-1.00221,1.01425],[97,-1.00143,1.01365],[101,-1.00106,1.01233],[106,-1.00084,1.01083],[111,-1.00067,1.00981],[116,-1.00023,1.00823],[121,-0.99997,1.00729],[126,-0.99965,1.00652],[132,-0.9992,1.00571],[138,-0.99897,1.00528],[144,-0.99786,1.00359],[150,-0.99641,1.00132],[157,-0.99555,0.99998],[164,-0.99484,0.99819],[171,-0.99408,0.99621],[179,-0.99272,0.99326],[187,-0.99144,0.99079],[196,-0.99006,0.98822],[204,-0.9887,0.9856],[214,-0.98741,0.98305],[223,-0.98644,0.9811],[233,-0.98522,0.97866],[244,-0.98375,0.97576],[255,-0.98178,0.97191],[266,-0.98049,0.96938],[278,-0.97793,0.96435],[290,-0.9762,0.96098],[303,-0.97465,0.95795],[317,-0.97147,0.95178],[331,-0.96805,0.94515],[346,-0.96584,0.94087],[362,-0.96384,0.93701],[378,-0.96088,0.93132],[395,-0.95808,0.92595],[413,-0.95433,0.91878],[431,-0.95072,0.91191],[451,-0.94744,0.90567],[471,-0.94318,0.89763],[492,-0.94133,0.89414],[514,-0.93671,0.88546],[537,-0.93448,0.8813],[562,-0.93201,0.8767],[587,-0.92793,0.86909],[613,-0.92592,0.86538],[641,-0.91995,0.85436],[670,-0.91273,0.84112],[700,-0.90885,0.83408],[731,-0.90393,0.82514],[764,-0.89943,0.81704],[798,-0.89414,0.80756],[834,-0.8891,0.79857],[872,-0.88263,0.78709],[911,-0.87414,0.77219],[952,-0.86618,0.75835],[995,-0.86085,0.74915],[1040,-0.8532,0.73603],[1086,-0.84385,0.72016],[1135,-0.83324,0.70236],[1186,-0.827,0.692],[1240,-0.81687,0.67537],[1295,-0.80467,0.65557],[1354,-0.79068,0.63326],[1415,-0.77723,0.61216],[1478,-0.75924,0.58452],[1545,-0.74615,0.56482],[1614,-0.72915,0.53972],[1687,-0.71062,0.51301],[1763,-0.69595,0.49238],[1842,-0.68135,0.47225],[1925,-0.66662,0.45238],[2011,-0.64331,0.4218],[2102,-0.61861,0.39057],[2197,-0.59475,0.36156],[2295,-0.56077,0.32222],[2399,-0.53844,0.29759],[2507,-0.50679,0.26437],[2619,-0.48649,0.24411],[2737,-0.44453,0.20475],[2860,-0.40429,0.17033],[2989,-0.36728,0.14144],[3124,-0.31105,0.10262],[3264,-0.24878,0.06692],[3411,-0.20207,0.04509],[3564,-0.13538,0.02132],[3725,-0.07425,0.00717],[3892,-0.01867,0.00086],[4067,0.04348,0.00115],[4250,0.10935,0.01014],[4442,0.16596,0.02509],[4642,0.22606,0.0482],[4850,0.27259,0.07124],[5069,0.31894,0.09861],[5297,0.36754,0.13205],[5535,0.4011,0.15794],[5784,0.43407,0.18561],[6044,0.46713,0.21554],[6316,0.49837,0.24585],[6601,0.53036,0.27893],[6898,0.55835,0.30955],[7208,0.58176,0.33637],[7532,0.60858,0.36845],[7871,0.63063,0.39589],[8225,0.64921,0.41978],[8596,0.66532,0.44104],[8982,0.68389,0.4662],[9386,0.69711,0.48453],[9809,0.71396,0.5084],[10250,0.73028,0.53206],[10711,0.74623,0.55568],[11193,0.75812,0.57363],[11697,0.7699,0.59169],[12223,0.78251,0.61133],[12774,0.79481,0.6308],[13348,0.80758,0.65132],[13949,0.82045,0.67234],[14577,0.83245,0.69223],[15233,0.84275,0.70954],[15918,0.85127,0.72401],[16634,0.86272,0.74368],[17383,0.87197,0.75979],[18165,0.88164,0.77679],[18982,0.89006,0.79173],[19837,0.89825,0.80643],[20729,0.90628,0.82094],[21662,0.91412,0.83525],[22637,0.92158,0.84899],[23655,0.92811,0.86109],[24720,0.93503,0.87402],[25832,0.94161,0.8864],[26995,0.94719,0.89695],[28209,0.95307,0.90814],[29479,0.95779,0.91719],[30805,0.96197,0.92523],[32192,0.96615,0.9333],[33640,0.96987,0.94053],[35154,0.97354,0.94766],[36736,0.97653,0.95351],[38389,0.97955,0.95944],[40116,0.98207,0.96438],[41922,0.98459,0.96936],[43808,0.98676,0.97364],[45780,0.98877,0.97762],[47840,0.99057,0.9812],[49992,0.99218,0.98438],[52242,0.99353,0.98707],[54593,0.99469,0.98938],[57049,0.99563,0.99126],[59617,0.99643,0.99285],[62299,0.9971,0.9942],[65103,0.9977,0.9954],[68032,0.99822,0.99643],[71094,0.99861,0.99722],[74293,0.99891,0.99782],[77636,0.99917,0.99834],[81130,0.99936,0.99873],[84781,0.99952,0.99905],[88596,0.99965,0.9993],[92583,0.99974,0.99948],[96749,0.99982,0.99963],[101102,0.99987,0.99974],[105652,0.99991,0.99982],[110406,0.99994,0.99988],[115375,0.99996,0.99992],[120567,0.99997,0.99995],[125992,0.99998,0.99996],[131662,0.99999,0.99998],[137586,0.99999,0.99999],[143778,1.0,0.99999],[150248,1.0,0.99999],[151278,1.0,1.0]],"rosenbrocka_bez_pedu":[[0,-1.2,1.0],[1,-1.1655,1.01408],[2,-1.1655,1.01408],[3,-1.1655,1.01408],[4,-1.1655,1.01408],[5,-1.15232,1.01959],[6,-1.15232,1.01959],[7,-1.15232,1.01959],[8,-1.15232,1.01959],[9,-1.15232,1.01959],[10,-1.14061,1.02452],[11,-1.14061,1.02452],[12,-1.14061,1.02452],[13,-1.14061,1.02452],[14,-1.14061,1.02452],[15,-1.11974,1.03337],[16,-1.11974,1.03337],[17,-1.11974,1.03337],[18,-1.1115,1.03689],[19,-1.1041,1.04007],[20,-1.09744,1.04293],[21,-1.09744,1.04293],[22,-1.09144,1.04552],[23,-1.09144,1.04552],[25,-1.09144,1.04552],[26,-1.09144,1.04552],[28,-1.08059,1.05018],[29,-1.08059,1.05018],[31,-1.08059,1.05018],[32,-1.08059,1.05018],[34,-1.07619,1.05206],[35,-1.07619,1.05206],[37,-1.07619,1.05206],[39,-1.07619,1.05206],[40,-1.07619,1.05206],[42,-1.07619,1.05206],[44,-1.06822,1.05546],[46,-1.06822,1.05546],[48,-1.06822,1.05546],[50,-1.06822,1.05546],[53,-1.062,1.05806],[55,-1.062,1.05806],[57,-1.062,1.05806],[60,-1.05929,1.05918],[63,-1.05683,1.06019],[65,-1.05683,1.06019],[68,-1.05459,1.06109],[71,-1.05253,1.06191],[75,-1.05066,1.06265],[78,-1.04894,1.06331],[81,-1.04581,1.06449],[85,-1.04581,1.06449],[89,-1.04581,1.06449],[93,-1.04581,1.06449],[97,-1.0445,1.06496],[101,-1.04221,1.06574],[106,-1.04221,1.06574],[111,-1.0412,1.06607],[116,-1.04027,1.06636],[121,-1.04027,1.06636],[126,-1.03942,1.06661],[132,-1.03942,1.06661],[138,-1.03942,1.06661],[144,-1.03602,1.06746],[150,-1.03602,1.06746],[157,-1.03602,1.06746],[164,-1.03501,1.06763],[171,-1.03416,1.06773],[179,-1.03309,1.06778],[187,-1.03278,1.06777],[196,-1.03222,1.06772],[204,-1.03151,1.06759],[214,-1.03131,1.06754],[223,-1.03111,1.06747],[233,-1.03076,1.06733],[244,-1.03029,1.06709],[255,-1.02988,1.06681],[266,-1.02964,1.06661],[278,-1.02921,1.06619],[290,-1.02902,1.06597],[303,-1.02884,1.06574],[317,-1.02835,1.06503],[331,-1.0279,1.0643],[346,-1.02776,1.06405],[362,-1.02762,1.06381],[378,-1.02722,1.06305],[395,-1.0269,1.06242],[413,-1.02664,1.06192],[431,-1.02626,1.06115],[451,-1.02594,1.06052],[471,-1.02563,1.05988],[492,-1.02544,1.0595],[514,-1.025,1.05861],[537,-1.02488,1.05835],[562,-1.02463,1.05784],[587,-1.02425,1.05707],[613,-1.02407,1.05669],[641,-1.02344,1.05542],[670,-1.02288,1.05427],[700,-1.02251,1.0535],[731,-1.02213,1.05273],[764,-1.02169,1.05184],[798,-1.02126,1.05095],[834,-1.02076,1.04992],[872,-1.02032,1.04903],[911,-1.01944,1.04724],[952,-1.01875,1.04584],[995,-1.01844,1.0452],[1040,-1.01775,1.04379],[1086,-1.01693,1.04213],[1135,-1.01611,1.04047],[1186,-1.01567,1.03958],[1240,-1.01485,1.03792],[1295,-1.01378,1.03574],[1354,-1.01271,1.03357],[1415,-1.0117,1.03152],[1478,-1.01037,1.02884],[1545,-1.00936,1.02679],[1614,-1.00809,1.02424],[1687,-1.00682,1.02168],[1763,-1.00587,1.01976],[1842,-1.00485,1.01771],[1925,-1.00396,1.01592],[2011,-1.00236,1.01272],[2102,-1.0007,1.0094],[2197,-0.99935,1.00671],[2295,-0.9973,1.00261],[2399,-0.99602,1.00005],[2507,-0.99421,0.99647],[2619,-0.99318,0.99442],[2737,-0.99092,0.98993],[2860,-0.98892,0.98596],[2989,-0.98723,0.98263],[3124,-0.98476,0.97776],[3264,-0.98209,0.97251],[3411,-0.98026,0.96891],[3564,-0.97757,0.96366],[3725,-0.9752,0.95904],[3892,-0.97296,0.95468],[4067,-0.97045,0.9498],[4250,-0.96734,0.94377],[4442,-0.96454,0.93837],[4642,-0.96081,0.93118],[4850,-0.95766,0.92514],[5069,-0.95403,0.9182],[5297,-0.94937,0.90933],[5535,-0.94577,0.90252],[5784,-0.94168,0.8948],[6044,-0.93688,0.88579],[6316,-0.93185,0.87639],[6601,-0.92616,0.86583],[6898,-0.92016,0.85475],[7208,-0.91468,0.84469],[7532,-0.9076,0.8318],[7871,-0.90104,0.81993],[8225,-0.89493,0.80896],[8596,-0.88906,0.7985],[8982,-0.88184,0.78572],[9386,-0.87603,0.77551],[9809,-0.86825,0.76194],[10250,-0.85972,0.7472],[10711,-0.85042,0.73129],[11193,-0.84308,0.71887],[11697,-0.83491,0.70516],[12223,-0.82563,0.68976],[12774,-0.81554,0.67319],[13348,-0.80419,0.65481],[13949,-0.79121,0.6341],[14577,-0.77785,0.61314],[15233,-0.76528,0.59373],[15918,-0.75396,0.57654],[16634,-0.73681,0.55095],[17383,-0.72132,0.52837],[18165,-0.70306,0.50234],[18982,-0.68548,0.47791],[19837,-0.66624,0.45188],[20729,-0.64473,0.42364],[21662,-0.62126,0.39388],[22637,-0.59556,0.36256],[23655,-0.56983,0.33249],[24720,-0.53807,0.2972],[25832,-0.50313,0.26067],[26995,-0.46825,0.2266],[28209,-0.42448,0.18725],[29479,-0.3825,0.15303],[30805,-0.3389,0.12114],[32192,-0.2876,0.08838],[33640,-0.23324,0.05926],[35154,-0.16935,0.03241],[36736,-0.10866,0.01432],[38389,-0.03904,0.00255],[40116,0.02465,0.00032],[41922,0.09381,0.00729],[43808,0.1546,0.02159],[45780,0.21299,0.04256],[47840,0.26604,0.06775],[49992,0.31481,0.09602],[52242,0.3576,0.12483],[54593,0.39671,0.15443],[57049,0.43013,0.18218],[59617,0.46099,0.20982],[62299,0.48978,0.23733],[65103,0.51808,0.266],[68032,0.54578,0.29561],[71094,0.57024,0.32304],[74293,0.59195,0.34839],[77636,0.61384,0.3749],[81130,0.63332,0.39931],[84781,0.65276,0.42441],[88596,0.67126,0.44901],[92583,0.68861,0.4727],[96749,0.70599,0.49703],[101102,0.72211,0.52014],[105652,0.73713,0.54214],[110406,0.75271,0.56543],[115375,0.76714,0.58743],[120567,0.78111,0.60914],[125992,0.79459,0.63045],[131662,0.80733,0.65091],[137586,0.81924,0.67034],[143778,0.83084,0.68954],[150248,0.84147,0.70738],[151278,0.84319,0.71028]]};
+"use strict";
+// Rysuje powierzchnie bez żadnych bibliotek, więc plik działa też bez internetu.
+const WYKRESY = {
+  kwadratowa: {
+    wartosc: (x1, x2) => x1 * x1 + 101 * x2 * x2,
+    zakresX: [-3.4, 3.4], zakresY: [-3.4, 3.4], minimum: [0, 0], obrot: -1.2, pochylenie: 0.95,
+    trasyArr: [{ nazwa: "kulka", kolor: "#f47230", punktyArr: TRASY.kwadratowa }],
+  },
+  rosenbrocka: {
+    wartosc: (x1, x2) => 100 * (x2 - x1 * x1) ** 2 + (1 - x1) ** 2,
+    zakresX: [-1.6, 1.5], zakresY: [-0.6, 1.9], minimum: [1, 1], obrot: 0.35, pochylenie: 0.95,
+    trasyArr: [
+      { nazwa: "z pędem", kolor: "#f47230", punktyArr: TRASY.rosenbrocka },
+      { nazwa: "bez pędu", kolor: "#191919", punktyArr: TRASY.rosenbrocka_bez_pedu },
+    ],
+  },
+};
+const LICZBA_OCZEK = 56, CZAS_ANIMACJI_MS = 9000, NAJWYZEJ = 3.3;
+const bez_ruchu = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const po_polsku = (liczba, miejsca) => liczba.toFixed(miejsca).replace("-0," + "0".repeat(miejsca), "0").replace(".", ",");
+const tysiacami = liczba => String(liczba).replace(/\B(?=(\d{3})+$)/g, "\u00a0");
+
+function uruchom_wykres(figura) {
+  const opis = WYKRESY[figura.dataset.wykres];
+  const plotno = figura.querySelector("canvas"), rysik = plotno.getContext("2d");
+  const suwak = figura.querySelector("input"), przycisk = figura.querySelector("button"), odczyt = figura.querySelector("output");
+  let obrot = opis.obrot, pochylenie = opis.pochylenie, postep = 1, animacja = 0, szerokosc = 0, wysokosc = 0;
+
+  const wysokosc_f = (x, y) => Math.min(Math.log10(1 + opis.wartosc(x, y)), NAJWYZEJ);
+  const na_kostke = (x, y, h) => [
+    2 * (x - opis.zakresX[0]) / (opis.zakresX[1] - opis.zakresX[0]) - 1,
+    2 * (y - opis.zakresY[0]) / (opis.zakresY[1] - opis.zakresY[0]) - 1,
+    1.15 * h / NAJWYZEJ - 0.5,
+  ];
+  const rzutuj = ([x, y, z]) => {
+    const px = x * Math.cos(obrot) - y * Math.sin(obrot), py = x * Math.sin(obrot) + y * Math.cos(obrot);
+    const glebia = py * Math.cos(pochylenie) - z * Math.sin(pochylenie);
+    const skala = Math.min(szerokosc / 3.2, wysokosc / 2.95) * 5 / (5 + glebia);
+    return [szerokosc / 2 + px * skala, wysokosc * 0.49 - (py * Math.sin(pochylenie) + z * Math.cos(pochylenie)) * skala, glebia];
+  };
+  const kolor = h => {
+    const t = h / NAJWYZEJ, od = [226, 239, 253], do_ = [14, 62, 128];
+    return "rgb(" + od.map((v, i) => Math.round(v + (do_[i] - v) * t)).join(",") + ")";
+  };
+
+  const wezlyArr = [];
+  for (let i = 0; i <= LICZBA_OCZEK; i++) {
+    wezlyArr.push([]);
+    for (let j = 0; j <= LICZBA_OCZEK; j++) {
+      const x = opis.zakresX[0] + (opis.zakresX[1] - opis.zakresX[0]) * i / LICZBA_OCZEK;
+      const y = opis.zakresY[0] + (opis.zakresY[1] - opis.zakresY[0]) * j / LICZBA_OCZEK;
+      const h = wysokosc_f(x, y);
+      wezlyArr[i].push({ h, kostka: na_kostke(x, y, h) });
+    }
+  }
+
+  function linia(punktyArr, barwa, grubosc) {
+    rysik.beginPath();
+    punktyArr.forEach(([x, y], numer) => numer ? rysik.lineTo(x, y) : rysik.moveTo(x, y));
+    rysik.strokeStyle = barwa; rysik.lineWidth = grubosc; rysik.lineJoin = rysik.lineCap = "round"; rysik.stroke();
+  }
+  function napis(tekst, x, y, gruby) {
+    rysik.font = (gruby ? "bold " : "") + "13px Helvetica, Arial, sans-serif";
+    rysik.textAlign = "center"; rysik.lineWidth = 4; rysik.strokeStyle = "#fff"; rysik.lineJoin = "round";
+    rysik.strokeText(tekst, x, y); rysik.fillStyle = "#191919"; rysik.fillText(tekst, x, y);
+  }
+  function kolko(x, y, promien, barwa) {
+    rysik.beginPath(); rysik.arc(x, y, promien, 0, 2 * Math.PI);
+    rysik.fillStyle = barwa; rysik.fill(); rysik.strokeStyle = "#fff"; rysik.lineWidth = 2; rysik.stroke();
+  }
+  function choragiewka(x, y, tekst) {
+    const h = wysokosc_f(x, y), dol = rzutuj(na_kostke(x, y, h)), gora = rzutuj(na_kostke(x, y, h + 0.9));
+    linia([dol, gora], "#191919", 1.5); napis(tekst, gora[0], gora[1] - 6, true);
+  }
+
+  function rysuj() {
+    rysik.clearRect(0, 0, szerokosc, wysokosc);
+    const [x0, x1] = opis.zakresX, [y0, y1] = opis.zakresY;
+    linia([[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]].map(([x, y]) => rzutuj(na_kostke(x, y, 0))), "rgba(102,102,102,.5)", 1);
+    const ekranArr = wezlyArr.map(rzad => rzad.map(w => rzutuj(w.kostka)));
+    const oczkaArr = [];
+    for (let i = 0; i < LICZBA_OCZEK; i++) for (let j = 0; j < LICZBA_OCZEK; j++) {
+      const rogiArr = [ekranArr[i][j], ekranArr[i + 1][j], ekranArr[i + 1][j + 1], ekranArr[i][j + 1]];
+      const h = (wezlyArr[i][j].h + wezlyArr[i + 1][j].h + wezlyArr[i + 1][j + 1].h + wezlyArr[i][j + 1].h) / 4;
+      oczkaArr.push({ rogiArr, h, glebia: rogiArr[0][2] + rogiArr[1][2] + rogiArr[2][2] + rogiArr[3][2] });
+    }
+    oczkaArr.sort((a, b) => b.glebia - a.glebia);
+    for (const { rogiArr, h } of oczkaArr) {
+      rysik.beginPath();
+      rogiArr.forEach(([x, y], numer) => numer ? rysik.lineTo(x, y) : rysik.moveTo(x, y));
+      rysik.closePath(); rysik.fillStyle = kolor(h); rysik.fill();
+      rysik.strokeStyle = "rgba(255,255,255,.35)"; rysik.lineWidth = 0.6; rysik.stroke();
+    }
+
+    const os_x = rzutuj([0, -1.18, -0.5]), os_y = rzutuj([-1.18, 0, -0.5]);
+    napis("x₁", os_x[0], os_x[1]); napis("x₂", os_y[0], os_y[1]);
+
+    const [minX, minY] = opis.minimum;
+    choragiewka(minX, minY, "minimum");
+    const start = opis.trasyArr[0].punktyArr[0];
+    choragiewka(start[1], start[2], "start");
+
+    const kulkiArr = opis.trasyArr.map(trasa => {
+      const pozycja = postep * (trasa.punktyArr.length - 1), pelne = Math.floor(pozycja), reszta = pozycja - pelne;
+      const slad = trasa.punktyArr.slice(0, pelne + 1);
+      const a = trasa.punktyArr[pelne], b = trasa.punktyArr[Math.min(pelne + 1, trasa.punktyArr.length - 1)];
+      const teraz = a.map((v, i) => v + (b[i] - v) * reszta);
+      // Zagęszczamy odcinki, żeby ślad leżał na powierzchni, a nie ją przecinał.
+      const gestaArr = [];
+      [...slad, teraz].forEach((p, numer, wszystkieArr) => {
+        const poprzedni = wszystkieArr[Math.max(numer - 1, 0)];
+        for (let k = 1; k <= 6; k++) {
+          const x = poprzedni[1] + (p[1] - poprzedni[1]) * k / 6, y = poprzedni[2] + (p[2] - poprzedni[2]) * k / 6;
+          gestaArr.push(rzutuj(na_kostke(x, y, wysokosc_f(x, y) + 0.03)));
+        }
+      });
+      linia(gestaArr, "rgba(255,255,255,.9)", 5); linia(gestaArr, trasa.kolor, 2.5);
+      return { trasa, teraz };
+    });
+    for (const { trasa, teraz } of kulkiArr) {
+      const [x, y] = rzutuj(na_kostke(teraz[1], teraz[2], wysokosc_f(teraz[1], teraz[2]) + 0.06));
+      kolko(x, y, 8, trasa.kolor);
+    }
+    odczyt.innerHTML = `Iteracja <b>${tysiacami(Math.round(kulkiArr[0].teraz[0]))}</b>. ` + kulkiArr.map(({ trasa, teraz }) =>
+      `<span class="kropka" style="background:${trasa.kolor}"></span>${trasa.nazwa}: x₁ = ${po_polsku(teraz[1], 2)}, x₂ = ${po_polsku(teraz[2], 2)}`).join(" ");
+  }
+
+  function zatrzymaj() { cancelAnimationFrame(animacja); animacja = 0; przycisk.textContent = "Puść kulkę"; }
+  function pusc() {
+    if (animacja) { zatrzymaj(); return; }
+    const od = postep >= 1 ? 0 : postep; let start = null, poprzednio = 0;
+    przycisk.textContent = "Stop";
+    const klatka = czas => {
+      start ??= czas;
+      if (!bez_ruchu && poprzednio) obrot += (czas - poprzednio) * 0.00006;
+      poprzednio = czas;
+      postep = Math.min(od + (czas - start) / CZAS_ANIMACJI_MS, 1);
+      suwak.value = postep; rysuj();
+      if (postep < 1) animacja = requestAnimationFrame(klatka); else zatrzymaj();
+    };
+    animacja = requestAnimationFrame(klatka);
+  }
+  function obroc(dx, dy) {
+    obrot += dx; pochylenie = Math.max(0.15, Math.min(1.5, pochylenie + dy)); rysuj();
+  }
+  przycisk.addEventListener("click", pusc);
+  suwak.addEventListener("input", () => { zatrzymaj(); postep = Number(suwak.value); rysuj(); });
+  plotno.addEventListener("pointerdown", e => plotno.setPointerCapture(e.pointerId));
+  plotno.addEventListener("pointermove", e => { if (plotno.hasPointerCapture(e.pointerId)) obroc(e.movementX * 0.008, e.movementY * 0.008); });
+  plotno.addEventListener("keydown", e => {
+    const ruch = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+    if (ruch) { e.preventDefault(); obroc(...ruch); }
+  });
+  new ResizeObserver(() => {
+    const gestosc = devicePixelRatio || 1;
+    szerokosc = plotno.clientWidth; wysokosc = plotno.clientHeight;
+    plotno.width = szerokosc * gestosc; plotno.height = wysokosc * gestosc;
+    rysik.setTransform(gestosc, 0, 0, gestosc, 0, 0); rysuj();
+  }).observe(plotno);
+}
+document.querySelectorAll("[data-wykres]").forEach(uruchom_wykres);
+</script>
+</body>
+</html>
